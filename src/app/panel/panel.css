@@ -79,6 +79,28 @@ button.stat-card { cursor: pointer; width: 100%; border-top: none; border-right:
 .link-row code { display: block; font-size: 11px; color: var(--blue); background: #f2f8fc; border-radius: 8px; padding: 6px 9px; word-break: break-all; }
 .ext-note { font-size: 12px; color: var(--muted); margin: 14px 2px 0; line-height: 1.5; }
 
+.supabase-health-card { background: linear-gradient(145deg, #fff 0%, #f4fbf8 100%); border: 1px solid #cce9dc; border-radius: 20px; padding: 18px; box-shadow: 0 8px 22px rgba(23,40,95,.08); }
+.supabase-health-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.supabase-health-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #0f6b3a; background: #ddf7e9; flex: none; }
+.supabase-health-icon.warning, .supabase-health-icon.pending { color: #87580a; background: #fff3cf; }
+.supabase-health-icon.error { color: #a3231e; background: #fff0ef; }
+.supabase-health-icon.checking { color: var(--blue); background: #eaf3fb; }
+.supabase-health-head .eyebrow { margin: 0 0 3px; }
+.supabase-health-head h2 { margin: 0; color: var(--navy); font-size: 18px; }
+.supabase-health-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 7px 10px; border-radius: 999px; font-size: 10px; font-family: var(--font-display); font-weight: 800; letter-spacing: .05em; color: #0f6b3a; background: #e3faf0; }
+.supabase-health-badge i { width: 8px; height: 8px; background: currentColor; border-radius: 50%; }
+.supabase-health-badge.warning, .supabase-health-badge.pending { color: #87580a; background: #fff3cf; }
+.supabase-health-badge.error { color: #a3231e; background: #fff0ef; }
+.supabase-health-badge.checking { color: var(--blue); background: #eaf3fb; }
+.supabase-health-copy { color: var(--ink); font-size: 13px; line-height: 1.5; margin: 17px 0 13px; max-width: 680px; }
+.supabase-health-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.supabase-health-detail { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--ink); font-size: 12.5px; line-height: 1.45; }
+.supabase-health-detail svg { color: #0f6b3a; flex: none; margin-top: 1px; }
+.supabase-health-detail.warning svg, .supabase-health-detail.pending svg { color: #87580a; }
+.supabase-health-detail.error svg { color: #a3231e; }
+.supabase-health-detail.checking svg { color: var(--blue); }
+.supabase-health-time { margin: 10px 0 0; color: var(--muted); font-size: 11.5px; }
+
 .calendar { background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 6px 18px rgba(184,112,42,.12), 0 2px 6px rgba(23,40,95,.06); }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .calendar-head b { text-transform: capitalize; color: var(--navy); font-size: 14px; }
@@ -123,4 +145,7 @@ button.stat-card { cursor: pointer; width: 100%; border-top: none; border-right:
 @media (max-width: 480px) {
   .config-tabs button { font-size: 10px; padding: 10px 8px; min-width: 72px; }
   .export-row .ext-btn { flex: 1 1 auto; }
+  .supabase-health-card { padding: 15px; }
+  .supabase-health-badge { width: 100%; margin-left: 0; justify-content: center; }
+  .supabase-health-button { width: 100%; }
 }

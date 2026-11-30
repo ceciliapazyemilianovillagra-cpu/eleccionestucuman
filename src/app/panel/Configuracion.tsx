@@ -81,6 +81,87 @@ function LinksSection() {
   );
 }
 
+type SupabaseHealthState = "pending" | "checking" | "ok" | "warning" | "error";
+const SUPABASE_HEALTH_KEY = "et_supabase_last_check";
+
+function SupabaseConnectionSection({ token }: { token: string }) {
+  const [state, setState] = useState<SupabaseHealthState>("pending");
+  const [lastCheck, setLastCheck] = useState<string | null>(null);
+  const [message, setMessage] = useState("Todavía no se realizó una verificación desde este dispositivo.");
+
+  useEffect(() => {
+    const saved = localStorage.getItem(SUPABASE_HEALTH_KEY);
+    if (!saved) return;
+    const savedAt = new Date(saved);
+    if (Number.isNaN(savedAt.getTime())) return;
+    setLastCheck(saved);
+    const ageDays = (Date.now() - savedAt.getTime()) / 86_400_000;
+    if (ageDays >= 4) {
+      setState("warning");
+      setMessage("Hace más de 4 días que no verificás la conexión. Presioná el botón para mantener actividad.");
+    } else {
+      setState("ok");
+      setMessage("La última verificación fue correcta.");
+    }
+  }, []);
+
+  async function verifyConnection() {
+    setState("checking");
+    setMessage("Consultando Supabase…");
+    try {
+      // Es una lectura mínima autenticada. No modifica datos y confirma que la
+      // app puede alcanzar la API y ejecutar una consulta real a la base.
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/app_settings?select=key&limit=1`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const now = new Date().toISOString();
+      localStorage.setItem(SUPABASE_HEALTH_KEY, now);
+      setLastCheck(now);
+      setState("ok");
+      setMessage("Conexión confirmada. Supabase respondió correctamente.");
+    } catch {
+      setState("error");
+      setMessage("No se pudo confirmar la conexión. Si persiste, revisá el proyecto de Supabase.");
+    }
+  }
+
+  const statusLabel: Record<SupabaseHealthState, string> = {
+    pending: "PENDIENTE DE VERIFICACIÓN",
+    checking: "VERIFICANDO CONEXIÓN",
+    ok: "SUPABASE ACTIVO",
+    warning: "VERIFICACIÓN RECOMENDADA",
+    error: "NO SE PUDO CONECTAR",
+  };
+
+  return (
+    <section className="supabase-health-card" aria-labelledby="supabase-health-title">
+      <div className="supabase-health-head">
+        <div className={`supabase-health-icon ${state}`} aria-hidden>
+          <Database size={22} strokeWidth={2.4} />
+        </div>
+        <div>
+          <p className="eyebrow">MANTENIMIENTO PREVENTIVO</p>
+          <h2 id="supabase-health-title">Conexión con Supabase</h2>
+        </div>
+        <span className={`supabase-health-badge ${state}`} role="status" aria-live="polite" aria-atomic="true">
+          <i />{statusLabel[state]}
+        </span>
+      </div>
+
+      <p className="supabase-health-copy">Presioná este botón una o dos veces por semana mientras usás el plan gratuito. Hace una consulta mínima y segura a la base, sin cambiar ningún dato.</p>
+      <button className="ext-btn supabase-health-button" onClick={verifyConnection} disabled={state === "checking"}>
+        {state === "checking" ? "VERIFICANDO…" : "VERIFICAR CONEXIÓN"}
+      </button>
+      <div className={`supabase-health-detail ${state}`} aria-live="polite">
+        {state === "ok" ? <Check size={16} strokeWidth={3} aria-hidden /> : <AlertTriangle size={16} strokeWidth={2.5} aria-hidden />}
+        <span>{message}</span>
+      </div>
+      <p className="supabase-health-time">{lastCheck ? `Última verificación: ${formatDateTime(lastCheck)}` : "Todavía no hay una verificación registrada en este dispositivo."}</p>
+    </section>
+  );
+}
+
 function AlertsSection({ token }: { token: string }) {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [loading, setLoading] = useState(true);
@@ -627,6 +708,7 @@ const TABS = [
   { key: "roles", label: "ROLES", superadminOnly: false },
   { key: "ubicaciones", label: "UBICACIONES", superadminOnly: false },
   { key: "alertas", label: "ALERTAS", superadminOnly: false },
+  { key: "conexion", label: "CONEXIÓN", superadminOnly: false },
   { key: "links", label: "ENLACES", superadminOnly: false },
   { key: "recordatorios", label: "RECORDATORIOS", superadminOnly: true },
   { key: "seguridad", label: "SEGURIDAD", superadminOnly: true },
@@ -663,6 +745,7 @@ export function Configuracion({ token, close, initialTab, isSuperadmin }: { toke
         {tab === "roles" && <BulkRoles token={token} />}
         {tab === "ubicaciones" && <BulkUbicaciones token={token} />}
         {tab === "alertas" && <AlertsSection token={token} />}
+        {tab === "conexion" && <SupabaseConnectionSection token={token} />}
         {tab === "links" && <LinksSection />}
         {tab === "recordatorios" && <RemindersSection token={token} />}
         {tab === "seguridad" && <SeguridadSection token={token} />}
