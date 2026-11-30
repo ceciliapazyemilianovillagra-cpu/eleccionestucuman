@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Search, Handshake, CalendarDays, Settings, Landmark, BrainCircuit } from "lucide-react";
+import { Search, Handshake, CalendarDays, Settings, Landmark, BrainCircuit, Database, LoaderCircle } from "lucide-react";
 import { SUPABASE_URL, SUPABASE_KEY, AppUser, roleNames } from "./panel/shared";
 import { manageUsers } from "./panel/shared";
 import { Login } from "./panel/Login";
@@ -15,6 +15,8 @@ import { AlertsBell } from "./panel/AlertsBell";
 import { useRealtime } from "./panel/realtime";
 
 type ModuleKey = "padron" | "colaboradores" | "agenda" | "comicios" | "config" | "analisis";
+type ConnectionState = "pending" | "checking" | "ok" | "warning" | "error";
+const SUPABASE_HEALTH_KEY = "et_supabase_last_check";
 
 export default function Home() {
   const [token, setToken] = useState("");
@@ -27,6 +29,7 @@ export default function Home() {
   const [configTab, setConfigTab] = useState<ConfigTabKey>("usuarios");
   const [bgUrl, setBgUrl] = useState("");
   const [bgOpacity, setBgOpacity] = useState(15);
+  const [connectionState, setConnectionState] = useState<ConnectionState>("pending");
 
   async function loadAppearance() {
     try {
@@ -44,6 +47,17 @@ export default function Home() {
 
   useEffect(() => {
     if (token) loadAppearance();
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    const saved = localStorage.getItem(SUPABASE_HEALTH_KEY);
+    if (!saved) {
+      setConnectionState("pending");
+      return;
+    }
+    const checkedAt = new Date(saved).getTime();
+    setConnectionState(Number.isNaN(checkedAt) || Date.now() - checkedAt >= 4 * 86_400_000 ? "warning" : "ok");
   }, [token]);
 
   useRealtime(["app_settings"], token, loadAppearance);
@@ -129,6 +143,21 @@ export default function Home() {
     setToken(data.access_token);
   }
 
+  async function verifySupabaseConnection() {
+    if (connectionState === "checking") return;
+    setConnectionState("checking");
+    try {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/app_settings?select=key&limit=1`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error("No se pudo verificar Supabase");
+      localStorage.setItem(SUPABASE_HEALTH_KEY, new Date().toISOString());
+      setConnectionState("ok");
+    } catch {
+      setConnectionState("error");
+    }
+  }
+
   if (checkingSession)
     return (
       <main className="login-page">
@@ -155,6 +184,13 @@ export default function Home() {
     { key: "analisis", visible: currentUser.user_type === "superadmin", icon: BrainCircuit, color: "slate", wide: true, label: "ANÁLISIS ALGORÍTMICO", desc: "Monitoreo de medios con IA" },
   ];
   const availableModules = MODULES.filter((m) => m.visible);
+  const connectionCopy: Record<ConnectionState, string> = {
+    pending: "Pendiente · Presioná para verificar",
+    checking: "Consultando la base…",
+    ok: "Supabase activo · Verificar ahora",
+    warning: "Conviene verificar la conexión",
+    error: "No se pudo conectar · Reintentar",
+  };
 
   if (moduleOpen === "padron") return <Padron token={token} close={() => setModuleOpen(null)} />;
   if (moduleOpen === "colaboradores") return <Colaboradores token={token} close={() => setModuleOpen(null)} />;
@@ -213,6 +249,22 @@ export default function Home() {
                 </div>
               </button>
             ))}
+            {isAdmin && (
+              <button
+                className={`module-tile supabase-connection ${connectionState}`}
+                onClick={verifySupabaseConnection}
+                disabled={connectionState === "checking"}
+                aria-label="Verificar conexión con Supabase"
+              >
+                <span className="tile-icon" aria-hidden>
+                  {connectionState === "checking" ? <LoaderCircle className="spin" size={20} strokeWidth={2.3} /> : <Database size={20} strokeWidth={2.1} />}
+                </span>
+                <div>
+                  <b>{connectionState === "checking" ? "VERIFICANDO…" : "CONEXIÓN SUPABASE"}</b>
+                  <p role="status" aria-live="polite" aria-atomic="true">{connectionCopy[connectionState]}</p>
+                </div>
+              </button>
+            )}
           </div>
           {!availableModules.length && <p className="empty">No tenés módulos habilitados. Consultá al administrador.</p>}
         </section>

@@ -26,6 +26,12 @@ html,body{width:100%;max-width:100%;min-height:100%;overflow-x:hidden}body{-webk
 .module-tile.yellow .tile-icon{background:#00000014}
 .module-tile.steel{background:linear-gradient(155deg,#57678a,#425068)}
 .module-tile.slate{background:linear-gradient(155deg,#8791a8,#5b6478)}
+.module-tile.supabase-connection{background:linear-gradient(155deg,#18845a,#0f6b3a)}
+.module-tile.supabase-connection.warning,.module-tile.supabase-connection.pending{background:linear-gradient(155deg,#f6d873,#d9a92e);color:#332500}
+.module-tile.supabase-connection.error{background:linear-gradient(155deg,#db6358,#a3231e)}
+.module-tile.supabase-connection.checking{background:linear-gradient(155deg,#1177bf,var(--blue));cursor:wait}
+.module-tile.supabase-connection.warning .tile-icon,.module-tile.supabase-connection.pending .tile-icon{background:#00000014}
+.module-tile.supabase-connection:disabled{opacity:1}
 
 /* Versión de escritorio (PC/Chrome): deja de ser una "tarjeta de celular" centrada y pasa a ser una app de ancho completo, horizontal, pensada para carga masiva y trabajo prolongado. */
 @media(min-width:900px){
